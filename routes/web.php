@@ -92,6 +92,9 @@ Route::middleware(['auth', 'role:chief_examiner'])->prefix('chief-examiner')->na
 
 // Authentication Routes
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+Route::redirect('/student/login', '/login');
+Route::redirect('/admin/login', '/staff/login');
+Route::redirect('/chief-examiner/login', '/staff/login');
 
 Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->name('login.authenticate');
