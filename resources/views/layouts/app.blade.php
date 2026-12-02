@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'Campus Resit Portal' }} - Academic Examination System</title>
     
     <!-- Fonts -->
@@ -150,6 +151,7 @@
 
     @php($isStaffUser = auth()->check() && (auth()->user()->isAdmin() || auth()->user()->isChiefExaminer()))
     @php($activeBroadcastCount = \App\Models\BroadcastMessage::where('is_active', true)->count())
+    @php($isAuthPage = $isAuthPage ?? (request()->routeIs('login', 'staff.login', 'register', 'password.*', 'staff.invitation*') || request()->is('login*', 'staff/login*', 'register*', 'forgot-password*', 'reset-password*', 'staff/invitation*')))
 
     <!-- Top Navigation Bar -->
     <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-40 shadow-xs">
@@ -159,11 +161,12 @@
                 <div class="flex">
                     <div class="flex-shrink-0 flex items-center gap-3">
                         <img src="{{ asset('images/usted-logo.png') }}" alt="USTED Logo" class="h-11 w-auto object-contain">
-                        <a href="{{ auth()->check() ? ($isStaffUser ? (auth()->user()->isAdmin() ? route('admin.dashboard') : route('chief-examiner.dashboard')) : route('student.dashboard')) : (request()->routeIs('staff.*') ? route('staff.login') : route('login')) }}" class="flex flex-col">
+                        <a href="{{ $isAuthPage ? (request()->routeIs('staff.*') ? route('staff.login') : route('login')) : (auth()->check() ? ($isStaffUser ? (auth()->user()->isAdmin() ? route('admin.dashboard') : route('chief-examiner.dashboard')) : route('student.dashboard')) : (request()->routeIs('staff.*') ? route('staff.login') : route('login'))) }}" class="flex flex-col">
                             <span class="font-extrabold text-base sm:text-lg text-brand-600 leading-tight tracking-tight uppercase">USTED</span>
                             <span class="text-xs text-slate-500 font-medium hidden sm:inline">Campus Resit & Supplementary Portal</span>
                         </a>
                     </div>
+                    @if(!$isAuthPage)
                     @auth
                     @if(auth()->user()->isAdmin())
                     <nav class="hidden sm:ml-8 sm:flex sm:space-x-2 items-center">
@@ -294,62 +297,65 @@
                     </nav>
                     @endif
                     @endauth
+                    @endif
                 </div>
 
                 <!-- Right: Profile & Auth Actions -->
                 <div class="flex items-center gap-3">
-                    @auth
-                        <div class="text-right hidden sm:block">
-                            <div class="text-sm font-semibold text-slate-900">{{ Auth::user()->full_name }}</div>
-                            <div class="text-xs text-slate-500 font-medium">
-                                {{ Auth::user()->isAdmin() ? 'Administrator' : (Auth::user()->isChiefExaminer() ? 'Chief Examination Officer' : 'Student • ' . (Auth::user()->student_id_number ?? 'ID N/A')) }}
+                    @if(!$isAuthPage)
+                        @auth
+                            <div class="text-right hidden sm:block">
+                                <div class="text-sm font-semibold text-slate-900">{{ Auth::user()->full_name }}</div>
+                                <div class="text-xs text-slate-500 font-medium">
+                                    {{ Auth::user()->isAdmin() ? 'Administrator' : (Auth::user()->isChiefExaminer() ? 'Chief Examination Officer' : 'Student • ' . (Auth::user()->student_id_number ?? 'ID N/A')) }}
+                                </div>
                             </div>
-                        </div>
 
-                        @if (Auth::user()->isAdmin())
-                            <a href="{{ route('admin.profile.show') }}" class="sm:hidden rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-semibold {{ request()->routeIs('admin.profile.*') ? 'border-brand-200 bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">
-                                Profile
-                            </a>
-                        @endif
+                            @if (Auth::user()->isAdmin())
+                                <a href="{{ route('admin.profile.show') }}" class="sm:hidden rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-semibold {{ request()->routeIs('admin.profile.*') ? 'border-brand-200 bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">
+                                    Profile
+                                </a>
+                            @endif
 
-                        @if (Auth::user()->isStudent())
-                            <a href="{{ route('student.profile.show') }}" class="sm:hidden rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-semibold {{ request()->routeIs('student.profile.*') ? 'border-brand-200 bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">
-                                Profile
-                            </a>
-                        @endif
+                            @if (Auth::user()->isStudent())
+                                <a href="{{ route('student.profile.show') }}" class="sm:hidden rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-semibold {{ request()->routeIs('student.profile.*') ? 'border-brand-200 bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">
+                                    Profile
+                                </a>
+                            @endif
 
-                        @if (Auth::user()->isChiefExaminer())
-                            <a href="{{ route('chief-examiner.profile.show') }}" class="sm:hidden rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-semibold {{ request()->routeIs('chief-examiner.profile.*') ? 'border-brand-200 bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">
-                                Profile
-                            </a>
-                        @endif
+                            @if (Auth::user()->isChiefExaminer())
+                                <a href="{{ route('chief-examiner.profile.show') }}" class="sm:hidden rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-semibold {{ request()->routeIs('chief-examiner.profile.*') ? 'border-brand-200 bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">
+                                    Profile
+                                </a>
+                            @endif
 
-                        <button type="button" 
-                                onclick="toggleLiveChat()" 
-                                class="sm:hidden relative p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-brand-700 hover:bg-slate-50 transition"
-                                title="Open Live Chat">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
-                            </svg>
-                            <span id="mobile-chat-badge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">0</span>
-                        </button>
-
-                        <form method="POST" action="{{ route('logout') }}" class="inline">
-                            @csrf
-                            <button type="submit" 
-                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 border border-slate-200 hover:border-red-200 transition">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                            <button type="button" 
+                                    onclick="toggleLiveChat()" 
+                                    class="sm:hidden relative p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-brand-700 hover:bg-slate-50 transition"
+                                    title="Open Live Chat">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
                                 </svg>
-                                <span>Logout</span>
+                                <span id="mobile-chat-badge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">0</span>
                             </button>
-                        </form>
-                    @else
-                        <a href="{{ request()->routeIs('staff.*') ? route('staff.login') : route('login') }}" class="px-4 py-2 text-sm font-semibold text-slate-700 hover:text-slate-900">Log In</a>
-                        @if(!request()->routeIs('staff.*'))
-                        <a href="{{ route('register') }}" class="px-4 py-2 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-lg shadow-sm transition">Sign Up</a>
-                        @endif
-                    @endauth
+
+                            <form method="POST" action="{{ route('logout') }}" class="inline">
+                                @csrf
+                                <button type="submit" 
+                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 border border-slate-200 hover:border-red-200 transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                                    </svg>
+                                    <span>Logout</span>
+                                </button>
+                            </form>
+                        @else
+                            <a href="{{ request()->routeIs('staff.*') ? route('staff.login') : route('login') }}" class="px-4 py-2 text-sm font-semibold text-slate-700 hover:text-slate-900">Log In</a>
+                            @if(!request()->routeIs('staff.*'))
+                            <a href="{{ route('register') }}" class="px-4 py-2 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-lg shadow-sm transition">Sign Up</a>
+                            @endif
+                        @endauth
+                    @endif
                 </div>
             </div>
         </div>
@@ -468,6 +474,8 @@
     </script>
 
     <!-- USTED Live Chat System Component (Pasteurion Style) -->
-    @include('partials.live-chat')
+    @if(!$isAuthPage)
+        @includeIf('partials.live-chat')
+    @endif
 </body>
 </html>

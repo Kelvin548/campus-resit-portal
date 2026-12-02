@@ -3,22 +3,71 @@
     $currentUser = auth()->user();
     $isStaff = $currentUser->isChiefExaminer() || $currentUser->isAdmin();
     $isStudent = $currentUser->isStudent();
+    $defaultExaminer = null;
+    if ($isStudent) {
+        $defaultExaminer = \App\Models\User::where('role', 'chief_examiner')->where('is_active', true)->first()
+            ?? \App\Models\User::where('role', 'chief_examiner')->first()
+            ?? \App\Models\User::where('role', 'admin')->first();
+    }
+    $chatUrls = [
+        'init' => parse_url(route('chat.init'), PHP_URL_PATH) ?: '/chat/init',
+        'conversations' => parse_url(route('chat.conversations'), PHP_URL_PATH) ?: '/chat/conversations',
+        'messages' => parse_url(route('chat.messages'), PHP_URL_PATH) ?: '/chat/messages',
+        'send' => parse_url(route('chat.send'), PHP_URL_PATH) ?: '/chat/send',
+        'unreadCount' => parse_url(route('chat.unread-count'), PHP_URL_PATH) ?: '/chat/unread-count',
+        'searchStudents' => parse_url(route('chat.search-students'), PHP_URL_PATH) ?: '/chat/search-students',
+    ];
 @endphp
 
 <!-- ==========================================
      PASTEURION-STYLE LIVE CHAT SLIDE-OVER DRAWER
      ========================================== -->
+<style>
+    #chat-backdrop {
+        position: fixed;
+        inset: 0;
+        background-color: rgba(15, 23, 42, 0.45);
+        backdrop-filter: blur(2px);
+        -webkit-backdrop-filter: blur(2px);
+        z-index: 99998 !important;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+        display: none;
+    }
+    #chat-backdrop.is-open {
+        display: block !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+    }
+    #chat-drawer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        max-width: 440px;
+        background: #ffffff;
+        z-index: 99999 !important;
+        box-shadow: -10px 0 35px -5px rgba(0, 0, 0, 0.25);
+        display: flex;
+        flex-direction: column;
+        border-left: 1px solid #e2e8f0;
+        transform: translateX(100%);
+        transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #chat-drawer.is-open {
+        transform: translateX(0) !important;
+    }
+</style>
 
 <!-- Dark Backdrop -->
 <div id="chat-backdrop" 
      onclick="toggleLiveChat(false)"
-     class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 transition-opacity duration-300 opacity-0 pointer-events-none"
      aria-hidden="true"></div>
 
 <!-- Slide-over Drawer Panel -->
 <div id="chat-drawer" 
-     class="fixed top-0 right-0 bottom-0 w-full sm:w-[420px] bg-white z-50 shadow-2xl flex flex-col border-l border-slate-200 transition-transform duration-300 ease-in-out translate-x-full"
-     style="max-width: 100vw;"
      role="dialog" 
      aria-modal="true" 
      aria-labelledby="chat-title">
@@ -73,10 +122,10 @@
             <!-- Name and Status -->
             <div class="min-w-0 flex-1">
                 <h4 id="chat-partner-name" class="text-xs sm:text-sm font-bold text-slate-900 truncate">
-                    Chief Examination Officer
+                    {{ $defaultExaminer ? $defaultExaminer->full_name : 'Chief Examination Officer' }}
                 </h4>
                 <div class="flex items-center gap-1.5 text-[11px] text-slate-500 truncate">
-                    <span id="chat-partner-role" class="truncate">Prof. Kwame Mensah</span>
+                    <span id="chat-partner-role" class="truncate">{{ $defaultExaminer ? 'Chief Examination Officer' : 'Academic Affairs' }}</span>
                     <span>•</span>
                     <span id="chat-partner-status-text" class="text-emerald-600 font-semibold">Online</span>
                 </div>
@@ -123,7 +172,7 @@
     <!-- Main Message Thread Body -->
     <div id="chat-messages-container" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/70">
         <!-- Message bubbles will be dynamically injected here -->
-        <div class="flex items-center justify-center h-48">
+        <div id="chat-loading-placeholder" class="flex items-center justify-center h-48 select-none">
             <div class="text-xs text-slate-400">Connecting to live chat...</div>
         </div>
     </div>
@@ -138,7 +187,7 @@
     <div id="chat-input-bar" class="p-3 bg-white border-t border-slate-200">
         <form id="chat-send-form" onsubmit="handleChatSubmit(event)" class="flex items-end gap-2">
             @csrf
-            <input type="hidden" id="chat-receiver-id" value="">
+            <input type="hidden" id="chat-receiver-id" value="{{ $defaultExaminer ? $defaultExaminer->id : '' }}">
 
             <div class="flex-1 relative">
                 <textarea id="chat-message-input" 
@@ -196,13 +245,22 @@
      LIVE CHAT ENGINE (JAVASCRIPT)
      ========================================== -->
 <script>
+    // Chat System Endpoints (always same-origin to avoid Mixed Content / proxy host mismatch)
+    window.LiveChatUrls = @json($chatUrls);
+
     // Chat System State
     window.LiveChatState = {
         isOpen: false,
         currentUserRole: "{{ $currentUser->role }}",
         currentUserId: {{ $currentUser->id }},
-        activePartnerId: null,
-        activePartner: null,
+        activePartnerId: {{ $defaultExaminer ? $defaultExaminer->id : 'null' }},
+        activePartner: {!! $defaultExaminer ? json_encode([
+            'id' => $defaultExaminer->id,
+            'full_name' => $defaultExaminer->full_name,
+            'role_title' => 'Chief Examination Officer',
+            'avatar_initials' => 'CE',
+            'status' => 'Online',
+        ]) : 'null' !!},
         lastMessageId: 0,
         unreadCount: 0,
         pollTimer: null,
@@ -226,24 +284,32 @@
     function toggleLiveChat(forceState) {
         const drawer = document.getElementById('chat-drawer');
         const backdrop = document.getElementById('chat-backdrop');
-        const shouldOpen = (typeof forceState === 'boolean') ? forceState : !LiveChatState.isOpen;
+        if (!drawer) {
+            console.warn('Live chat drawer not found in DOM');
+            return;
+        }
+
+        const isCurrentlyOpen = drawer.classList.contains('is-open');
+        const shouldOpen = (typeof forceState === 'boolean') ? forceState : !isCurrentlyOpen;
 
         LiveChatState.isOpen = shouldOpen;
 
         if (shouldOpen) {
-            // Show backdrop
-            backdrop.classList.remove('pointer-events-none', 'opacity-0');
-            backdrop.classList.add('opacity-100');
+            drawer.classList.add('is-open');
+            drawer.style.transform = 'translateX(0)';
 
-            // Slide in drawer
-            drawer.classList.remove('translate-x-full');
-            drawer.classList.add('translate-x-0');
+            if (backdrop) {
+                backdrop.classList.add('is-open');
+                backdrop.style.display = 'block';
+                backdrop.style.opacity = '1';
+                backdrop.style.pointerEvents = 'auto';
+            }
 
             // Initialize chat or resume active partner
-            if (!LiveChatState.activePartnerId) {
-                initChatEngine();
-            } else {
+            if (LiveChatState.activePartnerId) {
                 fetchMessages(LiveChatState.activePartnerId);
+            } else {
+                initChatEngine();
             }
 
             // Start frequent polling (every 3.5 seconds) while drawer is open
@@ -257,18 +323,26 @@
                 }
             }, 300);
         } else {
-            // Hide backdrop
-            backdrop.classList.add('opacity-0', 'pointer-events-none');
-            backdrop.classList.remove('opacity-100');
+            drawer.classList.remove('is-open');
+            drawer.style.transform = 'translateX(100%)';
 
-            // Slide out drawer
-            drawer.classList.add('translate-x-full');
-            drawer.classList.remove('translate-x-0');
+            if (backdrop) {
+                backdrop.classList.remove('is-open');
+                backdrop.style.opacity = '0';
+                backdrop.style.pointerEvents = 'none';
+                setTimeout(function() {
+                    if (!drawer.classList.contains('is-open') && backdrop) {
+                        backdrop.style.display = 'none';
+                    }
+                }, 300);
+            }
 
             // Stop frequent polling
             stopChatPolling();
         }
     }
+
+    window.toggleLiveChat = toggleLiveChat;
 
     /**
      * Shortcut to open live chat with a specific student (used from tables / dashboard buttons).
@@ -293,17 +367,23 @@
         fetchMessages(partnerId);
     }
 
+    window.openLiveChatWith = openLiveChatWith;
+
     /**
      * Initialize chat partner or conversations list.
      */
     function initChatEngine() {
-        fetch("{{ route('chat.init') }}", {
+        fetch(window.LiveChatUrls.init, {
+            credentials: 'same-origin',
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
                 'Accept': 'application/json'
             }
         })
-        .then(function (res) { return res.json(); })
+        .then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+        })
         .then(function (data) {
             updateUnreadBadge(data.unread_count || 0);
 
@@ -328,6 +408,9 @@
         })
         .catch(function (err) {
             console.error('Chat init error:', err);
+            if (LiveChatState.activePartnerId) {
+                fetchMessages(LiveChatState.activePartnerId);
+            }
         });
     }
 
@@ -385,19 +468,23 @@
         if (!partnerId) return;
 
         const isIncremental = LiveChatState.lastMessageId > 0;
-        const url = new URL("{{ route('chat.messages') }}", window.location.origin);
+        const url = new URL(window.LiveChatUrls.messages, window.location.origin);
         url.searchParams.set('with_user_id', partnerId);
         if (isIncremental) {
             url.searchParams.set('last_message_id', LiveChatState.lastMessageId);
         }
 
         fetch(url.toString(), {
+            credentials: 'same-origin',
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
                 'Accept': 'application/json'
             }
         })
-        .then(function (res) { return res.json(); })
+        .then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+        })
         .then(function (data) {
             if (data.partner) {
                 setActivePartner(data.partner);
@@ -430,7 +517,7 @@
 
         if (!messages || messages.length === 0) {
             container.innerHTML = `
-                <div class="p-6 text-center space-y-3 my-auto">
+                <div id="chat-empty-notice" class="p-6 text-center space-y-3 my-auto">
                     <div class="w-14 h-14 mx-auto rounded-2xl bg-brand-50 text-brand-700 border border-brand-200 flex items-center justify-center">
                         <svg class="w-7 h-7 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
@@ -474,6 +561,15 @@
     function appendNewMessages(newMessages) {
         const container = document.getElementById('chat-messages-container');
         let shouldScroll = false;
+
+        const emptyNotice = document.getElementById('chat-empty-notice');
+        if (emptyNotice && newMessages.length > 0) {
+            emptyNotice.remove();
+        }
+        const loadingElem = document.getElementById('chat-loading-placeholder');
+        if (loadingElem && newMessages.length > 0) {
+            loadingElem.remove();
+        }
 
         newMessages.forEach(function (msg) {
             if (LiveChatState.renderedMessageIds.has(msg.id)) return;
@@ -546,9 +642,19 @@
 
         const input = document.getElementById('chat-message-input');
         const messageText = input.value.trim();
-        const receiverId = document.getElementById('chat-receiver-id').value;
+        let receiverId = document.getElementById('chat-receiver-id').value;
+        if (!receiverId && LiveChatState.activePartnerId) {
+            receiverId = String(LiveChatState.activePartnerId);
+            document.getElementById('chat-receiver-id').value = receiverId;
+        }
+        if (!receiverId && LiveChatState.currentUserRole === 'student') {
+            receiverId = '0';
+        }
 
-        if (!messageText || !receiverId) return;
+        if (!messageText || (!receiverId && LiveChatState.currentUserRole !== 'student')) {
+            console.warn('Cannot send message: missing receiverId or empty message.', { messageText, receiverId });
+            return;
+        }
 
         LiveChatState.isSending = true;
         const sendBtn = document.getElementById('chat-send-btn');
@@ -569,31 +675,53 @@
         };
 
         const container = document.getElementById('chat-messages-container');
-        // If container has empty notice, clear it
-        if (container.querySelector('.text-slate-400')) {
-            container.innerHTML = '';
-        }
+        // Remove empty or loading placeholders without wiping existing messages
+        const emptyNotice = document.getElementById('chat-empty-notice');
+        if (emptyNotice) emptyNotice.remove();
+        const loadingPlaceholder = document.getElementById('chat-loading-placeholder');
+        if (loadingPlaceholder) loadingPlaceholder.remove();
+
         const tempElem = createMessageBubble(tempMsg);
         container.appendChild(tempElem);
         scrollToBottom();
 
-        // Perform AJAX POST request
-        const formData = new FormData();
-        formData.append('receiver_id', receiverId);
-        formData.append('message', messageText);
+        // Perform AJAX POST request (same-origin URLSearchParams avoids Mixed Content & multipart quirks)
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+        const bodyParams = new URLSearchParams();
+        bodyParams.append('_token', csrfToken);
+        bodyParams.append('receiver_id', receiverId);
+        bodyParams.append('message', messageText);
 
-        fetch("{{ route('chat.send') }}", {
+        fetch(window.LiveChatUrls.send, {
             method: 'POST',
+            credentials: 'same-origin',
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'X-CSRF-TOKEN': csrfToken,
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
                 'Accept': 'application/json'
             },
-            body: formData
+            body: bodyParams.toString()
         })
-        .then(function (res) {
-            if (!res.ok) throw new Error('Send failed');
-            return res.json();
+        .then(async function (res) {
+            const rawText = await res.text();
+            let parsed = null;
+            try {
+                parsed = JSON.parse(rawText);
+            } catch (e) {
+                parsed = null;
+            }
+            if (!res.ok) {
+                if (res.status === 419) {
+                    throw new Error('Session expired (419). Refresh page');
+                }
+                const serverMsg = parsed && (parsed.error || parsed.message);
+                throw new Error(serverMsg || ('Server error (' + res.status + ')'));
+            }
+            if (!parsed) {
+                throw new Error('Invalid server response');
+            }
+            return parsed;
         })
         .then(function (data) {
             LiveChatState.isSending = false;
@@ -605,6 +733,10 @@
             }
 
             if (data.message) {
+                if (data.message.receiver_id && !LiveChatState.activePartnerId) {
+                    LiveChatState.activePartnerId = data.message.receiver_id;
+                    document.getElementById('chat-receiver-id').value = data.message.receiver_id;
+                }
                 LiveChatState.renderedMessageIds.add(data.message.id);
                 if (data.message.id > LiveChatState.lastMessageId) {
                     LiveChatState.lastMessageId = data.message.id;
@@ -620,9 +752,36 @@
             LiveChatState.isSending = false;
             sendBtn.disabled = false;
             if (tempElem) {
-                tempElem.querySelector('.text-slate-400').innerHTML = '<span class="text-rose-500 font-semibold">Failed to send. Click to retry.</span>';
+                const timeSpan = tempElem.querySelector('.text-slate-400') || tempElem.lastElementChild;
+                if (timeSpan) {
+                    timeSpan.innerHTML = '';
+                    const retrySpan = document.createElement('span');
+                    retrySpan.className = 'text-rose-500 font-semibold cursor-pointer underline';
+                    retrySpan.textContent = (err && err.message ? err.message : 'Failed to send') + '. Click to retry.';
+                    retrySpan.addEventListener('click', function () {
+                        retryChatSend(messageText, receiverId, tempElem);
+                    });
+                    timeSpan.appendChild(retrySpan);
+                }
             }
         });
+    }
+
+    /**
+     * Retry sending failed message.
+     */
+    function retryChatSend(messageText, receiverId, bubbleElem) {
+        if (bubbleElem && bubbleElem.parentNode) {
+            bubbleElem.parentNode.removeChild(bubbleElem);
+        }
+        const input = document.getElementById('chat-message-input');
+        if (input) {
+            input.value = messageText;
+        }
+        if (receiverId) {
+            document.getElementById('chat-receiver-id').value = receiverId;
+        }
+        handleChatSubmit();
     }
 
     /**
@@ -678,13 +837,17 @@
      * Global unread badge polling.
      */
     function fetchUnreadCount() {
-        fetch("{{ route('chat.unread-count') }}", {
+        fetch(window.LiveChatUrls.unreadCount, {
+            credentials: 'same-origin',
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
                 'Accept': 'application/json'
             }
         })
-        .then(function (res) { return res.json(); })
+        .then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+        })
         .then(function (data) {
             updateUnreadBadge(data.unread_count || 0);
         })
@@ -730,13 +893,17 @@
      * Staff Conversations Fetch and Render.
      */
     function fetchStaffConversationsList() {
-        fetch("{{ route('chat.conversations') }}", {
+        fetch(window.LiveChatUrls.conversations, {
+            credentials: 'same-origin',
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
                 'Accept': 'application/json'
             }
         })
-        .then(function (res) { return res.json(); })
+        .then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+        })
         .then(function (data) {
             renderStaffConversations(data.conversations || []);
         })
@@ -804,13 +971,17 @@
     function onSearchStudent(query) {
         clearTimeout(searchDebounce);
         searchDebounce = setTimeout(function () {
-            fetch("{{ route('chat.search-students') }}?q=" + encodeURIComponent(query), {
+            fetch(window.LiveChatUrls.searchStudents + "?q=" + encodeURIComponent(query), {
+                credentials: 'same-origin',
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest',
                     'Accept': 'application/json'
                 }
             })
-            .then(function (res) { return res.json(); })
+            .then(function (res) {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.json();
+            })
             .then(function (data) {
                 renderStudentSearchResults(data.students || []);
             });

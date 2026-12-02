@@ -13,17 +13,37 @@ use Illuminate\Support\Facades\Schema;
 
 class ChatController extends Controller
 {
+    protected static bool $tableVerified = false;
+
     /**
      * Ensure chat_messages database table exists on any environment (including InfinityFree).
      */
     protected function ensureTableExists(): void
     {
+        if (static::$tableVerified) {
+            return;
+        }
+
         try {
-            if (! Schema::hasTable('chat_messages')) {
-                Artisan::call('migrate', ['--force' => true]);
-            }
+            \Illuminate\Support\Facades\DB::statement("
+                CREATE TABLE IF NOT EXISTS `chat_messages` (
+                  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                  `sender_id` bigint(20) unsigned NOT NULL,
+                  `receiver_id` bigint(20) unsigned NOT NULL,
+                  `message` text NOT NULL,
+                  `is_read` tinyint(1) NOT NULL DEFAULT 0,
+                  `read_at` timestamp NULL DEFAULT NULL,
+                  `created_at` timestamp NULL DEFAULT NULL,
+                  `updated_at` timestamp NULL DEFAULT NULL,
+                  PRIMARY KEY (`id`),
+                  KEY `chat_messages_sender_id_receiver_id_index` (`sender_id`,`receiver_id`),
+                  KEY `chat_messages_receiver_id_is_read_index` (`receiver_id`,`is_read`),
+                  KEY `chat_messages_created_at_index` (`created_at`)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+            ");
+            static::$tableVerified = true;
         } catch (\Throwable $e) {
-            // Silently recover if migration table locked or already running
+            \Illuminate\Support\Facades\Log::warning('Chat table auto-creation error: ' . $e->getMessage());
         }
     }
 
@@ -162,30 +182,67 @@ class ChatController extends Controller
     public function sendMessage(Request $request): JsonResponse
     {
         $this->ensureTableExists();
-        $request->validate([
-            'receiver_id' => 'required|integer|exists:users,id',
-            'message' => 'required|string|max:3000',
-        ]);
 
         $sender = Auth::user();
-        $receiverId = (int) $request->receiver_id;
-        $cleanMessage = trim($request->message);
+        $receiverId = (int) $request->input('receiver_id');
+
+        // If sender is a student, automatically guarantee receiver is Chief Examiner
+        if ($sender->isStudent()) {
+            if ($receiverId <= 0 || ! User::where('id', $receiverId)->exists()) {
+                $examiner = User::where('role', 'chief_examiner')->where('is_active', true)->first()
+                    ?? User::where('role', 'chief_examiner')->first()
+                    ?? User::where('role', 'admin')->first();
+                if ($examiner) {
+                    $receiverId = $examiner->id;
+                }
+            }
+        } else {
+            // Staff / Chief Examiner fallback if receiver_id is missing or invalid
+            if ($receiverId <= 0 || ! User::where('id', $receiverId)->exists()) {
+                $lastMsg = ChatMessage::where('sender_id', $sender->id)
+                    ->orWhere('receiver_id', $sender->id)
+                    ->latest('id')
+                    ->first();
+                if ($lastMsg) {
+                    $receiverId = $lastMsg->sender_id === $sender->id ? $lastMsg->receiver_id : $lastMsg->sender_id;
+                } else {
+                    $firstStudent = User::where('role', 'student')->first();
+                    if ($firstStudent) {
+                        $receiverId = $firstStudent->id;
+                    }
+                }
+            }
+        }
+
+        $cleanMessage = trim((string) $request->input('message'));
 
         if ($cleanMessage === '') {
             return response()->json(['error' => 'Message cannot be empty.'], 422);
         }
 
-        $message = ChatMessage::create([
-            'sender_id' => $sender->id,
-            'receiver_id' => $receiverId,
-            'message' => $cleanMessage,
-            'is_read' => false,
-        ]);
+        if ($receiverId <= 0) {
+            return response()->json(['error' => 'Recipient not found. Please refresh.'], 422);
+        }
 
-        return response()->json([
-            'message' => $this->formatMessage($message, $sender->id),
-            'unread_count' => $sender->unreadChatMessagesCount(),
-        ], 201);
+        try {
+            $message = ChatMessage::create([
+                'sender_id' => $sender->id,
+                'receiver_id' => $receiverId,
+                'message' => $cleanMessage,
+                'is_read' => false,
+            ]);
+
+            return response()->json([
+                'status' => 'success',
+                'message' => $this->formatMessage($message, $sender->id),
+                'unread_count' => $sender->unreadChatMessagesCount(),
+            ], 200);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Send chat message failed: ' . $e->getMessage());
+            return response()->json([
+                'error' => 'Database error: ' . $e->getMessage(),
+            ], 500);
+        }
     }
 
     /**
@@ -305,8 +362,8 @@ class ChatController extends Controller
                     'id' => $lastMessage->id,
                     'message' => mb_strimwidth($lastMessage->message, 0, 48, '...'),
                     'is_me' => $lastMessage->sender_id === $staffId,
-                    'created_at_human' => $lastMessage->created_at->diffForHumans(null, true, true),
-                    'timestamp' => $lastMessage->created_at->timestamp,
+                    'created_at_human' => $lastMessage->created_at ? $lastMessage->created_at->diffForHumans(null, true, true) : '',
+                    'timestamp' => $lastMessage->created_at ? $lastMessage->created_at->timestamp : 0,
                 ] : null,
                 'unread_count' => $unreadCount,
             ];
