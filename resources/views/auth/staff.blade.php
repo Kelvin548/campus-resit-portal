@@ -58,7 +58,7 @@
                 </div>
             @endif
 
-            <form method="POST" action="{{ route('staff.authenticate') }}" class="space-y-4">
+            <form method="POST" action="{{ parse_url(route('staff.authenticate'), PHP_URL_PATH) ?: '/staff/login' }}" class="space-y-4">
                 @csrf
                 <div>
                     <label for="staff-email" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Staff Email</label>

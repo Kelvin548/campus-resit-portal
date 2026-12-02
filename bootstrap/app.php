@@ -3,6 +3,9 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Illuminate\Session\TokenMismatchException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use App\Http\Middleware\EnsureStudentCycleIsOpen;
 use App\Http\Middleware\EnsureUserHasRole;
 
@@ -25,5 +28,33 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $handlePageExpired = function (Request $request) {
+            if ($request->expectsJson() || $request->is('chat/*')) {
+                return response()->json([
+                    'error' => 'Session expired. Please refresh the page and sign in again.',
+                ], 419);
+            }
+
+            if ($request->hasSession()) {
+                $request->session()->regenerateToken();
+            }
+
+            $fallbackUrl = $request->is('staff/*') ? route('staff.login') : ($request->is('login') ? route('login') : url()->previous());
+
+            return redirect($fallbackUrl)
+                ->withInput($request->except(['password', 'password_confirmation', '_token']))
+                ->with('warning', 'Your security token expired. Please submit the form again.');
+        };
+
+        $exceptions->render(function (TokenMismatchException $e, Request $request) use ($handlePageExpired) {
+            return $handlePageExpired($request);
+        });
+
+        $exceptions->render(function (HttpException $e, Request $request) use ($handlePageExpired) {
+            if ($e->getStatusCode() === 419) {
+                return $handlePageExpired($request);
+            }
+
+            return null;
+        });
     })->create();

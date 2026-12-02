@@ -38,7 +38,25 @@ if ($zip->open($zipFile) === true) {
     die("<p style='color:#dc2626;'>Failed to open deploy.zip</p></div>");
 }
 
-// 3. Verify public/index.php
+// 3. Verify public/index.php & storage permissions
+$storageDirs = [
+    __DIR__ . '/storage',
+    __DIR__ . '/storage/app',
+    __DIR__ . '/storage/framework',
+    __DIR__ . '/storage/framework/cache',
+    __DIR__ . '/storage/framework/cache/data',
+    __DIR__ . '/storage/framework/sessions',
+    __DIR__ . '/storage/framework/views',
+    __DIR__ . '/storage/logs',
+    __DIR__ . '/bootstrap/cache',
+];
+foreach ($storageDirs as $sDir) {
+    if (!is_dir($sDir)) {
+        @mkdir($sDir, 0775, true);
+    }
+    @chmod($sDir, 0775);
+}
+
 if (file_exists(__DIR__ . '/public/index.php')) {
     echo "<div style='padding:16px;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:8px;margin-top:15px;'>";
     echo "<h3 style='color:#065f46;margin-top:0;'>Setup Complete!</h3>";

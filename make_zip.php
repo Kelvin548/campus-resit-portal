@@ -41,6 +41,16 @@ foreach ($folders as $folder) {
         if ($item->isDir()) {
             $zip->addEmptyDir($normalizedRelativePath);
         } else {
+            // Skip local Windows sessions, compiled views, cache artifacts, and logs
+            $base = basename($normalizedRelativePath);
+            if ($base !== '.gitignore' && (
+                str_starts_with($normalizedRelativePath, 'storage/framework/sessions/') ||
+                str_starts_with($normalizedRelativePath, 'storage/framework/views/') ||
+                str_starts_with($normalizedRelativePath, 'storage/framework/cache/data/') ||
+                str_starts_with($normalizedRelativePath, 'storage/logs/')
+            )) {
+                continue;
+            }
             $zip->addFile($fullPath, $normalizedRelativePath);
         }
     }

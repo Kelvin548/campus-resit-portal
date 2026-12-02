@@ -70,7 +70,7 @@
                 @endif
 
                 {{-- Clean Login Form (always shown — cycle gate enforced server-side) --}}
-                <form method="POST" action="{{ route('login') }}" class="space-y-4">
+                <form method="POST" action="{{ parse_url(route('login'), PHP_URL_PATH) ?: '/login' }}" class="space-y-4">
                     @csrf
 
                     <div>
