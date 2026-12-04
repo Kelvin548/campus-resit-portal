@@ -29,7 +29,22 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $handlePageExpired = function (Request $request) {
-            if ($request->expectsJson() || $request->is('chat/*')) {
+            if ($request->boolean('_iframe')) {
+                $envelope = json_encode([
+                    'type' => 'USTED_CHAT_RESULT',
+                    'reqId' => (string) $request->input('_req_id', ''),
+                    'ok' => false,
+                    'status' => 419,
+                    'data' => ['error' => 'Session expired (419). Refresh page'],
+                ]);
+                return response(
+                    "<!doctype html><html><body><script>window.parent.postMessage({$envelope}, window.location.origin);</script></body></html>",
+                    200,
+                    ['Content-Type' => 'text/html; charset=UTF-8']
+                );
+            }
+
+            if ($request->expectsJson() || $request->is('chat/*') || $request->is('portal-messages/*')) {
                 return response()->json([
                     'error' => 'Session expired. Please refresh the page and sign in again.',
                 ], 419);

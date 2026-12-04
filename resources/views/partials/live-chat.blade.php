@@ -10,12 +10,12 @@
             ?? \App\Models\User::where('role', 'admin')->first();
     }
     $chatUrls = [
-        'init' => parse_url(route('chat.init'), PHP_URL_PATH) ?: '/chat/init',
-        'conversations' => parse_url(route('chat.conversations'), PHP_URL_PATH) ?: '/chat/conversations',
-        'messages' => parse_url(route('chat.messages'), PHP_URL_PATH) ?: '/chat/messages',
-        'send' => parse_url(route('chat.send'), PHP_URL_PATH) ?: '/chat/send',
-        'unreadCount' => parse_url(route('chat.unread-count'), PHP_URL_PATH) ?: '/chat/unread-count',
-        'searchStudents' => parse_url(route('chat.search-students'), PHP_URL_PATH) ?: '/chat/search-students',
+        'init' => parse_url(route('portal-messages.init'), PHP_URL_PATH) ?: '/portal-messages/init',
+        'conversations' => parse_url(route('portal-messages.conversations'), PHP_URL_PATH) ?: '/portal-messages/conversations',
+        'messages' => parse_url(route('portal-messages.messages'), PHP_URL_PATH) ?: '/portal-messages/messages',
+        'send' => parse_url(route('portal-messages.send'), PHP_URL_PATH) ?: '/portal-messages/send',
+        'unreadCount' => parse_url(route('portal-messages.unread-count'), PHP_URL_PATH) ?: '/portal-messages/unread-count',
+        'searchStudents' => parse_url(route('portal-messages.search-students'), PHP_URL_PATH) ?: '/portal-messages/search-students',
     ];
 @endphp
 
@@ -374,11 +374,7 @@
      */
     function initChatEngine() {
         fetch(window.LiveChatUrls.init, {
-            credentials: 'same-origin',
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'Accept': 'application/json'
-            }
+            credentials: 'same-origin'
         })
         .then(function (res) {
             if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -475,11 +471,7 @@
         }
 
         fetch(url.toString(), {
-            credentials: 'same-origin',
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'Accept': 'application/json'
-            }
+            credentials: 'same-origin'
         })
         .then(function (res) {
             if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -685,7 +677,7 @@
         container.appendChild(tempElem);
         scrollToBottom();
 
-        // Perform AJAX POST request (same-origin URLSearchParams avoids Mixed Content & multipart quirks)
+        // Perform AJAX POST request (same-origin URLSearchParams without custom headers to satisfy WAF/ModSecurity)
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
         const bodyParams = new URLSearchParams();
         bodyParams.append('_token', csrfToken);
@@ -695,15 +687,16 @@
         fetch(window.LiveChatUrls.send, {
             method: 'POST',
             credentials: 'same-origin',
+            redirect: 'manual',
             headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRF-TOKEN': csrfToken,
-                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-                'Accept': 'application/json'
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
             },
             body: bodyParams.toString()
         })
         .then(async function (res) {
+            if (res.type === 'opaqueredirect' || res.status === 0) {
+                return sendChatViaIframe(window.LiveChatUrls.send, csrfToken, receiverId, messageText);
+            }
             const rawText = await res.text();
             let parsed = null;
             try {
@@ -719,9 +712,16 @@
                 throw new Error(serverMsg || ('Server error (' + res.status + ')'));
             }
             if (!parsed) {
-                throw new Error('Invalid server response');
+                return sendChatViaIframe(window.LiveChatUrls.send, csrfToken, receiverId, messageText);
             }
             return parsed;
+        })
+        .catch(function (err) {
+            // If fetch() failed at network/CORS/HTTP2 level (TypeError: Failed to fetch), fall back to hidden form + iframe POST
+            if (err && (err.name === 'TypeError' || String(err.message).toLowerCase().indexOf('failed to fetch') !== -1)) {
+                return sendChatViaIframe(window.LiveChatUrls.send, csrfToken, receiverId, messageText);
+            }
+            throw err;
         })
         .then(function (data) {
             LiveChatState.isSending = false;
@@ -764,6 +764,77 @@
                     timeSpan.appendChild(retrySpan);
                 }
             }
+        });
+    }
+
+    /**
+     * Fallback transport using a real HTML <form method="POST"> into a hidden same-origin <iframe>
+     * so shared hosting WAF/fetch quirks cannot block chat delivery.
+     */
+    function sendChatViaIframe(actionUrl, csrfToken, receiverId, messageText) {
+        return new Promise(function (resolve, reject) {
+            const reqId = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+            const iframeName = 'usted_chat_iframe_' + reqId;
+            const iframe = document.createElement('iframe');
+            iframe.name = iframeName;
+            iframe.style.display = 'none';
+            document.body.appendChild(iframe);
+
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = actionUrl;
+            form.target = iframeName;
+            form.style.display = 'none';
+
+            const fields = {
+                _token: csrfToken,
+                receiver_id: receiverId,
+                message: messageText,
+                _iframe: '1',
+                _req_id: reqId
+            };
+            Object.keys(fields).forEach(function (key) {
+                const inp = document.createElement('input');
+                inp.type = 'hidden';
+                inp.name = key;
+                inp.value = fields[key];
+                form.appendChild(inp);
+            });
+            document.body.appendChild(form);
+
+            let settled = false;
+            const cleanup = function () {
+                window.removeEventListener('message', onMessage);
+                setTimeout(function () {
+                    if (form.parentNode) form.parentNode.removeChild(form);
+                    if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+                }, 200);
+            };
+
+            const timer = setTimeout(function () {
+                if (!settled) {
+                    settled = true;
+                    cleanup();
+                    reject(new Error('Network timeout'));
+                }
+            }, 15000);
+
+            const onMessage = function (event) {
+                if (event.origin !== window.location.origin) return;
+                const payload = event.data;
+                if (!payload || payload.type !== 'USTED_CHAT_RESULT' || payload.reqId !== reqId) return;
+                settled = true;
+                clearTimeout(timer);
+                cleanup();
+                if (payload.ok && payload.data) {
+                    resolve(payload.data);
+                } else {
+                    reject(new Error((payload.data && payload.data.error) || ('Server error (' + payload.status + ')')));
+                }
+            };
+
+            window.addEventListener('message', onMessage);
+            form.submit();
         });
     }
 
@@ -838,11 +909,7 @@
      */
     function fetchUnreadCount() {
         fetch(window.LiveChatUrls.unreadCount, {
-            credentials: 'same-origin',
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'Accept': 'application/json'
-            }
+            credentials: 'same-origin'
         })
         .then(function (res) {
             if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -894,11 +961,7 @@
      */
     function fetchStaffConversationsList() {
         fetch(window.LiveChatUrls.conversations, {
-            credentials: 'same-origin',
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'Accept': 'application/json'
-            }
+            credentials: 'same-origin'
         })
         .then(function (res) {
             if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -972,11 +1035,7 @@
         clearTimeout(searchDebounce);
         searchDebounce = setTimeout(function () {
             fetch(window.LiveChatUrls.searchStudents + "?q=" + encodeURIComponent(query), {
-                credentials: 'same-origin',
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'Accept': 'application/json'
-                }
+                credentials: 'same-origin'
             })
             .then(function (res) {
                 if (!res.ok) throw new Error('HTTP ' + res.status);

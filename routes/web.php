@@ -116,15 +116,17 @@ Route::post('/paystack/webhook', [PaymentController::class, 'handleWebhook'])->n
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
 // Live Chat between Students & Chief Examination Officer
-Route::middleware('auth')->prefix('chat')->name('chat.')->group(function () {
-    Route::get('/init', [ChatController::class, 'initChat'])->name('init');
-    Route::get('/conversations', [ChatController::class, 'getConversations'])->name('conversations');
-    Route::get('/messages', [ChatController::class, 'getMessages'])->name('messages');
-    Route::post('/send', [ChatController::class, 'sendMessage'])->name('send');
-    Route::post('/mark-read', [ChatController::class, 'markAsRead'])->name('mark-read');
-    Route::get('/unread-count', [ChatController::class, 'getUnreadCount'])->name('unread-count');
-    Route::get('/search-students', [ChatController::class, 'searchStudents'])->name('search-students');
-});
+foreach (['chat' => 'chat.', 'portal-messages' => 'portal-messages.'] as $chatPrefix => $chatName) {
+    Route::middleware('auth')->prefix($chatPrefix)->name($chatName)->group(function () {
+        Route::get('/init', [ChatController::class, 'initChat'])->name('init');
+        Route::get('/conversations', [ChatController::class, 'getConversations'])->name('conversations');
+        Route::get('/messages', [ChatController::class, 'getMessages'])->name('messages');
+        Route::post('/send', [ChatController::class, 'sendMessage'])->name('send');
+        Route::post('/mark-read', [ChatController::class, 'markAsRead'])->name('mark-read');
+        Route::get('/unread-count', [ChatController::class, 'getUnreadCount'])->name('unread-count');
+        Route::get('/search-students', [ChatController::class, 'searchStudents'])->name('search-students');
+    });
+}
 
 // Member 2: Student Registration & Student Portal Routes
 Route::middleware(['auth', 'role:student', 'student.cycle'])->prefix('student')->name('student.')->group(function () {

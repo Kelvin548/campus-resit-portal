@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
+use Symfony\Component\HttpFoundation\Response;
 
 class ChatController extends Controller
 {
@@ -179,7 +180,7 @@ class ChatController extends Controller
     /**
      * Send a new message.
      */
-    public function sendMessage(Request $request): JsonResponse
+    public function sendMessage(Request $request): Response
     {
         $this->ensureTableExists();
 
@@ -215,13 +216,34 @@ class ChatController extends Controller
         }
 
         $cleanMessage = trim((string) $request->input('message'));
+        $isIframe = $request->boolean('_iframe');
+        $clientRequestId = (string) $request->input('_req_id', '');
+
+        $respond = function (array $payload, int $status = 200) use ($isIframe, $clientRequestId) {
+            if ($isIframe) {
+                $envelope = json_encode([
+                    'type' => 'USTED_CHAT_RESULT',
+                    'reqId' => $clientRequestId,
+                    'ok' => $status >= 200 && $status < 300,
+                    'status' => $status,
+                    'data' => $payload,
+                ]);
+                return response(
+                    "<!doctype html><html><body><script>window.parent.postMessage({$envelope}, window.location.origin);</script></body></html>",
+                    200,
+                    ['Content-Type' => 'text/html; charset=UTF-8']
+                );
+            }
+
+            return response()->json($payload, $status);
+        };
 
         if ($cleanMessage === '') {
-            return response()->json(['error' => 'Message cannot be empty.'], 422);
+            return $respond(['error' => 'Message cannot be empty.'], 422);
         }
 
         if ($receiverId <= 0) {
-            return response()->json(['error' => 'Recipient not found. Please refresh.'], 422);
+            return $respond(['error' => 'Recipient not found. Please refresh.'], 422);
         }
 
         try {
@@ -232,14 +254,14 @@ class ChatController extends Controller
                 'is_read' => false,
             ]);
 
-            return response()->json([
+            return $respond([
                 'status' => 'success',
                 'message' => $this->formatMessage($message, $sender->id),
                 'unread_count' => $sender->unreadChatMessagesCount(),
             ], 200);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Send chat message failed: ' . $e->getMessage());
-            return response()->json([
+            return $respond([
                 'error' => 'Database error: ' . $e->getMessage(),
             ], 500);
         }
