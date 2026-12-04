@@ -112,11 +112,11 @@
             border-radius: 2px 2px 0 0;
             transition: width 0.2s ease;
         }
-        header nav a[class*="bg-brand-50"]::after {
+        header nav a.nav-tab-active::after {
             width: 60%;
         }
         /* Inactive tabs must never show the underline */
-        header nav a:not([class*="bg-brand-50"])::after {
+        header nav a:not(.nav-tab-active)::after {
             display: none !important;
         }
         /* Navbar link hover lift effect */
@@ -156,68 +156,68 @@
     <!-- Top Navigation Bar -->
     <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-40 shadow-xs">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between h-16">
+            <div class="flex justify-between items-center gap-3 h-16">
                 <!-- Left: Logo & Links -->
-                <div class="flex">
-                    <div class="flex-shrink-0 flex items-center gap-3">
-                        <img src="{{ asset('images/usted-logo.png') }}" alt="USTED Logo" class="h-11 w-auto object-contain">
+                <div class="flex items-center min-w-0 flex-1 gap-2 xl:gap-4">
+                    <div class="flex-shrink-0 flex items-center gap-2.5">
+                        <img src="{{ asset('images/usted-logo.png') }}" alt="USTED Logo" class="h-10 w-auto object-contain">
                         <a href="{{ $isAuthPage ? (request()->routeIs('staff.*') ? route('staff.login') : route('login')) : (auth()->check() ? ($isStaffUser ? (auth()->user()->isAdmin() ? route('admin.dashboard') : route('chief-examiner.dashboard')) : route('student.dashboard')) : (request()->routeIs('staff.*') ? route('staff.login') : route('login'))) }}" class="flex flex-col">
                             <span class="font-extrabold text-base sm:text-lg text-brand-600 leading-tight tracking-tight uppercase">USTED</span>
-                            <span class="text-xs text-slate-500 font-medium hidden sm:inline">Campus Resit & Supplementary Portal</span>
+                            <span class="text-[11px] text-slate-500 font-medium hidden 2xl:inline whitespace-nowrap">Campus Resit & Supplementary Portal</span>
                         </a>
                     </div>
                     @if(!$isAuthPage)
                     @auth
                     @if(auth()->user()->isAdmin())
-                    <nav class="hidden sm:ml-8 sm:flex sm:space-x-2 items-center">
+                    <nav class="hidden lg:ml-4 lg:flex lg:items-center lg:gap-1 min-w-0">
                         <a href="{{ route('admin.dashboard') }}" 
-                           class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 {{ request()->routeIs('admin.dashboard') ? 'bg-brand-50 text-brand-700 border border-brand-200/90 shadow-xs ring-1 ring-brand-100' : 'text-slate-600 hover:text-brand-700 hover:bg-brand-50/50 hover:border-brand-200/40 border border-transparent' }}">
-                            <svg class="w-4 h-4 {{ request()->routeIs('admin.dashboard') ? 'text-brand-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                           class="px-3 py-1.5 rounded-xl text-xs xl:text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 flex items-center gap-1.5 {{ request()->routeIs('admin.dashboard') ? 'nav-tab-active bg-brand-50 text-brand-700 border border-brand-200/90 shadow-xs ring-1 ring-brand-100' : 'text-slate-600 hover:text-brand-700 hover:bg-brand-50/50 hover:border-brand-200/40 border border-transparent' }}">
+                            <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.dashboard') ? 'text-brand-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
                             </svg>
                             <span>Dashboard</span>
                         </a>
                         <a href="{{ route('admin.students.index') }}" 
-                           class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 {{ request()->routeIs('admin.students.*') ? 'bg-brand-50 text-brand-700 border border-brand-200/90 shadow-xs ring-1 ring-brand-100' : 'text-slate-600 hover:text-brand-700 hover:bg-brand-50/50 hover:border-brand-200/40 border border-transparent' }}">
-                            <svg class="w-4 h-4 {{ request()->routeIs('admin.students.*') ? 'text-brand-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                           class="px-3 py-1.5 rounded-xl text-xs xl:text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 flex items-center gap-1.5 {{ request()->routeIs('admin.students.*') ? 'nav-tab-active bg-brand-50 text-brand-700 border border-brand-200/90 shadow-xs ring-1 ring-brand-100' : 'text-slate-600 hover:text-brand-700 hover:bg-brand-50/50 hover:border-brand-200/40 border border-transparent' }}">
+                            <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.students.*') ? 'text-brand-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
                             </svg>
                             <span>Students</span>
                         </a>
                         <a href="{{ route('admin.staff-invitations.create') }}" 
-                           class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 {{ request()->routeIs('admin.staff-invitations.*') ? 'bg-brand-50 text-brand-700 border border-brand-200/90 shadow-xs ring-1 ring-brand-100' : 'text-slate-600 hover:text-brand-700 hover:bg-brand-50/50 hover:border-brand-200/40 border border-transparent' }}">
-                            <svg class="w-4 h-4 {{ request()->routeIs('admin.staff-invitations.*') ? 'text-brand-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                           class="px-3 py-1.5 rounded-xl text-xs xl:text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 flex items-center gap-1.5 {{ request()->routeIs('admin.staff-invitations.*') ? 'nav-tab-active bg-brand-50 text-brand-700 border border-brand-200/90 shadow-xs ring-1 ring-brand-100' : 'text-slate-600 hover:text-brand-700 hover:bg-brand-50/50 hover:border-brand-200/40 border border-transparent' }}">
+                            <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.staff-invitations.*') ? 'text-brand-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
                             </svg>
                             <span>Create Invitation</span>
                         </a>
                         <a href="{{ route('admin.profile.show') }}"
-                           class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 {{ request()->routeIs('admin.profile.*') ? 'bg-brand-50 text-brand-700 border border-brand-200/90 shadow-xs ring-1 ring-brand-100' : 'text-slate-600 hover:text-brand-700 hover:bg-brand-50/50 hover:border-brand-200/40 border border-transparent' }}">
-                            <svg class="w-4 h-4 {{ request()->routeIs('admin.profile.*') ? 'text-brand-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                           class="px-3 py-1.5 rounded-xl text-xs xl:text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 flex items-center gap-1.5 {{ request()->routeIs('admin.profile.*') ? 'nav-tab-active bg-brand-50 text-brand-700 border border-brand-200/90 shadow-xs ring-1 ring-brand-100' : 'text-slate-600 hover:text-brand-700 hover:bg-brand-50/50 hover:border-brand-200/40 border border-transparent' }}">
+                            <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.profile.*') ? 'text-brand-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM5.5 21a6.5 6.5 0 0113 0H5.5z"/>
                             </svg>
                             <span>Profile</span>
                         </a>
                     </nav>
                     @elseif(auth()->user()->isChiefExaminer())
-                    <nav class="hidden sm:ml-8 sm:flex sm:space-x-2 items-center">
+                    <nav class="hidden lg:ml-4 lg:flex lg:items-center lg:gap-1 min-w-0">
                         <a href="{{ route('chief-examiner.dashboard') }}" 
-                           class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 {{ request()->routeIs('chief-examiner.dashboard') ? 'bg-brand-50 text-brand-700 border border-brand-200/90 shadow-xs ring-1 ring-brand-100' : 'text-slate-600 hover:text-brand-700 hover:bg-brand-50/50 hover:border-brand-200/40 border border-transparent' }}">
-                            <svg class="w-4 h-4 {{ request()->routeIs('chief-examiner.dashboard') ? 'text-brand-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                           class="px-2.5 xl:px-3 py-1.5 rounded-xl text-xs xl:text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 flex items-center gap-1.5 {{ request()->routeIs('chief-examiner.dashboard') ? 'nav-tab-active bg-brand-50 text-brand-700 border border-brand-200/90 shadow-xs ring-1 ring-brand-100' : 'text-slate-600 hover:text-brand-700 hover:bg-brand-50/50 hover:border-brand-200/40 border border-transparent' }}">
+                            <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('chief-examiner.dashboard') ? 'text-brand-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
                             </svg>
                             <span>Dashboard</span>
                         </a>
                         <a href="{{ route('chief-examiner.timetables.index') }}" 
-                           class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 {{ request()->routeIs('chief-examiner.timetables.*') ? 'bg-brand-50 text-brand-700 border border-brand-200/90 shadow-xs ring-1 ring-brand-100' : 'text-slate-600 hover:text-brand-700 hover:bg-brand-50/50 hover:border-brand-200/40 border border-transparent' }}">
-                            <svg class="w-4 h-4 {{ request()->routeIs('chief-examiner.timetables.*') ? 'text-brand-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                           class="px-2.5 xl:px-3 py-1.5 rounded-xl text-xs xl:text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 flex items-center gap-1.5 {{ request()->routeIs('chief-examiner.timetables.*') ? 'nav-tab-active bg-brand-50 text-brand-700 border border-brand-200/90 shadow-xs ring-1 ring-brand-100' : 'text-slate-600 hover:text-brand-700 hover:bg-brand-50/50 hover:border-brand-200/40 border border-transparent' }}">
+                            <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('chief-examiner.timetables.*') ? 'text-brand-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                             </svg>
                             <span>Timetable</span>
                         </a>
                         <a href="{{ route('chief-examiner.broadcasts.index') }}" 
-                           class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 {{ request()->routeIs('chief-examiner.broadcasts.*') ? 'bg-brand-50 text-brand-700 border border-brand-200/90 shadow-xs ring-1 ring-brand-100' : 'text-slate-600 hover:text-brand-700 hover:bg-brand-50/50 hover:border-brand-200/40 border border-transparent' }}">
-                            <svg class="w-4 h-4 {{ request()->routeIs('chief-examiner.broadcasts.*') ? 'text-brand-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                           class="px-2.5 xl:px-3 py-1.5 rounded-xl text-xs xl:text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 flex items-center gap-1.5 {{ request()->routeIs('chief-examiner.broadcasts.*') ? 'nav-tab-active bg-brand-50 text-brand-700 border border-brand-200/90 shadow-xs ring-1 ring-brand-100' : 'text-slate-600 hover:text-brand-700 hover:bg-brand-50/50 hover:border-brand-200/40 border border-transparent' }}">
+                            <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('chief-examiner.broadcasts.*') ? 'text-brand-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/>
                             </svg>
                             <span>Broadcast</span>
@@ -228,23 +228,23 @@
                             @endif
                         </a>
                         <a href="{{ route('chief-examiner.cycle-settings.edit') }}" 
-                           class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 {{ request()->routeIs('chief-examiner.cycle-settings.*') ? 'bg-brand-50 text-brand-700 border border-brand-200/90 shadow-xs ring-1 ring-brand-100' : 'text-slate-600 hover:text-brand-700 hover:bg-brand-50/50 hover:border-brand-200/40 border border-transparent' }}">
-                            <svg class="w-4 h-4 {{ request()->routeIs('chief-examiner.cycle-settings.*') ? 'text-brand-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                           class="px-2.5 xl:px-3 py-1.5 rounded-xl text-xs xl:text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 flex items-center gap-1.5 {{ request()->routeIs('chief-examiner.cycle-settings.*') ? 'nav-tab-active bg-brand-50 text-brand-700 border border-brand-200/90 shadow-xs ring-1 ring-brand-100' : 'text-slate-600 hover:text-brand-700 hover:bg-brand-50/50 hover:border-brand-200/40 border border-transparent' }}">
+                            <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('chief-examiner.cycle-settings.*') ? 'text-brand-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                             </svg>
                             <span>Cycle Settings</span>
                         </a>
                         <a href="{{ route('chief-examiner.profile.show') }}"
-                           class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 {{ request()->routeIs('chief-examiner.profile.*') ? 'bg-brand-50 text-brand-700 border border-brand-200/90 shadow-xs ring-1 ring-brand-100' : 'text-slate-600 hover:text-brand-700 hover:bg-brand-50/50 hover:border-brand-200/40 border border-transparent' }}">
-                            <svg class="w-4 h-4 {{ request()->routeIs('chief-examiner.profile.*') ? 'text-brand-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                           class="px-2.5 xl:px-3 py-1.5 rounded-xl text-xs xl:text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 flex items-center gap-1.5 {{ request()->routeIs('chief-examiner.profile.*') ? 'nav-tab-active bg-brand-50 text-brand-700 border border-brand-200/90 shadow-xs ring-1 ring-brand-100' : 'text-slate-600 hover:text-brand-700 hover:bg-brand-50/50 hover:border-brand-200/40 border border-transparent' }}">
+                            <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('chief-examiner.profile.*') ? 'text-brand-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM5.5 21a6.5 6.5 0 0113 0H5.5z"/>
                             </svg>
                             <span>Profile</span>
                         </a>
                         <button type="button" 
                                 onclick="toggleLiveChat()" 
-                                class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 text-slate-600 hover:text-brand-700 hover:bg-brand-50/50 hover:border-brand-200/40 border border-transparent">
-                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                class="px-2.5 xl:px-3 py-1.5 rounded-xl text-xs xl:text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 flex items-center gap-1.5 text-slate-600 hover:text-brand-700 hover:bg-brand-50/50 hover:border-brand-200/40 border border-transparent">
+                            <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
                             </svg>
                             <span>Messages</span>
@@ -254,22 +254,22 @@
                         </button>
                     </nav>
                     @else
-                    <nav class="hidden sm:ml-8 sm:flex sm:space-x-2 items-center">
+                    <nav class="hidden lg:ml-4 lg:flex lg:items-center lg:gap-1 min-w-0">
                         <a href="{{ route('student.dashboard') }}" 
-                           class="px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('student.dashboard') ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
+                           class="px-3 py-1.5 rounded-lg text-xs xl:text-sm font-medium whitespace-nowrap shrink-0 transition {{ request()->routeIs('student.dashboard') ? 'nav-tab-active bg-brand-50 text-brand-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
                             Dashboard
                         </a>
                         <a href="{{ route('student.registration') }}"
-                           class="px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('student.registration') ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
+                           class="px-3 py-1.5 rounded-lg text-xs xl:text-sm font-medium whitespace-nowrap shrink-0 transition {{ request()->routeIs('student.registration') ? 'nav-tab-active bg-brand-50 text-brand-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
                             Registration
                         </a>
                         <a href="{{ route('student.timetable') }}" 
-                           class="px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('student.timetable') ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
+                           class="px-3 py-1.5 rounded-lg text-xs xl:text-sm font-medium whitespace-nowrap shrink-0 transition {{ request()->routeIs('student.timetable') ? 'nav-tab-active bg-brand-50 text-brand-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
                             Exam Timetable
                         </a>
                         <a href="{{ route('student.announcements') }}" 
-                           class="px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-1.5 {{ request()->routeIs('student.announcements') ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
-                            <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                           class="px-3 py-1.5 rounded-lg text-xs xl:text-sm font-medium whitespace-nowrap shrink-0 transition flex items-center gap-1.5 {{ request()->routeIs('student.announcements') ? 'nav-tab-active bg-brand-50 text-brand-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
+                            <svg class="w-4 h-4 shrink-0 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
                             </svg>
                             <span>Notices &amp; Updates</span>
@@ -280,13 +280,13 @@
                             @endif
                         </a>
                         <a href="{{ route('student.profile.show') }}"
-                           class="px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('student.profile.*') ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
+                           class="px-3 py-1.5 rounded-lg text-xs xl:text-sm font-medium whitespace-nowrap shrink-0 transition {{ request()->routeIs('student.profile.*') ? 'nav-tab-active bg-brand-50 text-brand-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
                             My Profile
                         </a>
                         <button type="button" 
                                 onclick="toggleLiveChat()" 
-                                class="px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-1.5 text-slate-600 hover:text-brand-700 hover:bg-slate-100">
-                            <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                class="px-3 py-1.5 rounded-lg text-xs xl:text-sm font-medium whitespace-nowrap shrink-0 transition flex items-center gap-1.5 text-slate-600 hover:text-brand-700 hover:bg-slate-100">
+                            <svg class="w-4 h-4 shrink-0 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
                             </svg>
                             <span>Live Chat</span>
@@ -301,37 +301,37 @@
                 </div>
 
                 <!-- Right: Profile & Auth Actions -->
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
                     @if(!$isAuthPage)
                         @auth
-                            <div class="text-right hidden sm:block">
-                                <div class="text-sm font-semibold text-slate-900">{{ Auth::user()->full_name }}</div>
-                                <div class="text-xs text-slate-500 font-medium">
+                            <div class="text-right hidden xl:block max-w-[190px]">
+                                <div class="text-sm font-semibold text-slate-900 truncate" title="{{ Auth::user()->full_name }}">{{ Auth::user()->full_name }}</div>
+                                <div class="text-xs text-slate-500 font-medium truncate">
                                     {{ Auth::user()->isAdmin() ? 'Administrator' : (Auth::user()->isChiefExaminer() ? 'Chief Examination Officer' : 'Student • ' . (Auth::user()->student_id_number ?? 'ID N/A')) }}
                                 </div>
                             </div>
 
                             @if (Auth::user()->isAdmin())
-                                <a href="{{ route('admin.profile.show') }}" class="sm:hidden rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-semibold {{ request()->routeIs('admin.profile.*') ? 'border-brand-200 bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">
+                                <a href="{{ route('admin.profile.show') }}" class="lg:hidden rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs sm:text-sm font-semibold whitespace-nowrap {{ request()->routeIs('admin.profile.*') ? 'border-brand-200 bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">
                                     Profile
                                 </a>
                             @endif
 
                             @if (Auth::user()->isStudent())
-                                <a href="{{ route('student.profile.show') }}" class="sm:hidden rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-semibold {{ request()->routeIs('student.profile.*') ? 'border-brand-200 bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">
+                                <a href="{{ route('student.profile.show') }}" class="lg:hidden rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs sm:text-sm font-semibold whitespace-nowrap {{ request()->routeIs('student.profile.*') ? 'border-brand-200 bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">
                                     Profile
                                 </a>
                             @endif
 
                             @if (Auth::user()->isChiefExaminer())
-                                <a href="{{ route('chief-examiner.profile.show') }}" class="sm:hidden rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-semibold {{ request()->routeIs('chief-examiner.profile.*') ? 'border-brand-200 bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">
+                                <a href="{{ route('chief-examiner.profile.show') }}" class="lg:hidden rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs sm:text-sm font-semibold whitespace-nowrap {{ request()->routeIs('chief-examiner.profile.*') ? 'border-brand-200 bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">
                                     Profile
                                 </a>
                             @endif
 
                             <button type="button" 
                                     onclick="toggleLiveChat()" 
-                                    class="sm:hidden relative p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-brand-700 hover:bg-slate-50 transition"
+                                    class="lg:hidden relative p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-brand-700 hover:bg-slate-50 transition"
                                     title="Open Live Chat">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
@@ -339,14 +339,23 @@
                                 <span id="mobile-chat-badge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">0</span>
                             </button>
 
-                            <form method="POST" action="{{ route('logout') }}" class="inline">
+                            <button type="button"
+                                    onclick="document.getElementById('mobile-nav-drawer')?.classList.toggle('hidden')"
+                                    class="lg:hidden p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-brand-700 hover:bg-slate-50 transition"
+                                    title="Toggle navigation menu">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                                </svg>
+                            </button>
+
+                            <form method="POST" action="{{ route('logout') }}" class="inline shrink-0">
                                 @csrf
                                 <button type="submit" 
-                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 border border-slate-200 hover:border-red-200 transition">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap text-slate-600 hover:text-red-600 hover:bg-red-50 border border-slate-200 hover:border-red-200 transition">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
                                     </svg>
-                                    <span>Logout</span>
+                                    <span class="hidden sm:inline">Logout</span>
                                 </button>
                             </form>
                         @else
@@ -359,6 +368,34 @@
                 </div>
             </div>
         </div>
+
+        @if(!$isAuthPage)
+            @auth
+                <!-- Compact Responsive Menu for Mobile & Tablet (< lg) -->
+                <div id="mobile-nav-drawer" class="hidden lg:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1">
+                    @if(auth()->user()->isAdmin())
+                        <a href="{{ route('admin.dashboard') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold {{ request()->routeIs('admin.dashboard') ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">Dashboard</a>
+                        <a href="{{ route('admin.students.index') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold {{ request()->routeIs('admin.students.*') ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">Students</a>
+                        <a href="{{ route('admin.staff-invitations.create') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold {{ request()->routeIs('admin.staff-invitations.*') ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">Create Invitation</a>
+                        <a href="{{ route('admin.profile.show') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold {{ request()->routeIs('admin.profile.*') ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">Profile</a>
+                    @elseif(auth()->user()->isChiefExaminer())
+                        <a href="{{ route('chief-examiner.dashboard') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold {{ request()->routeIs('chief-examiner.dashboard') ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">Dashboard</a>
+                        <a href="{{ route('chief-examiner.timetables.index') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold {{ request()->routeIs('chief-examiner.timetables.*') ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">Timetable</a>
+                        <a href="{{ route('chief-examiner.broadcasts.index') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold {{ request()->routeIs('chief-examiner.broadcasts.*') ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">Broadcast</a>
+                        <a href="{{ route('chief-examiner.cycle-settings.edit') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold {{ request()->routeIs('chief-examiner.cycle-settings.*') ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">Cycle Settings</a>
+                        <a href="{{ route('chief-examiner.profile.show') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold {{ request()->routeIs('chief-examiner.profile.*') ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">Profile</a>
+                        <button type="button" onclick="toggleLiveChat()" class="w-full text-left block px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-50">Messages</button>
+                    @else
+                        <a href="{{ route('student.dashboard') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold {{ request()->routeIs('student.dashboard') ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">Dashboard</a>
+                        <a href="{{ route('student.registration') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold {{ request()->routeIs('student.registration') ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">Registration</a>
+                        <a href="{{ route('student.timetable') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold {{ request()->routeIs('student.timetable') ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">Exam Timetable</a>
+                        <a href="{{ route('student.announcements') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold {{ request()->routeIs('student.announcements') ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">Notices &amp; Updates</a>
+                        <a href="{{ route('student.profile.show') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold {{ request()->routeIs('student.profile.*') ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">My Profile</a>
+                        <button type="button" onclick="toggleLiveChat()" class="w-full text-left block px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-50">Live Chat</button>
+                    @endif
+                </div>
+            @endauth
+        @endif
     </header>
 
     <!-- Global Notification Alerts -->
