@@ -55,6 +55,17 @@ foreach ($storageDirs as $sDir) {
         @mkdir($sDir, 0775, true);
     }
     @chmod($sDir, 0775);
+    if (!is_writable($sDir)) {
+        @chmod($sDir, 0777);
+    }
+}
+
+// Clear old compiled Blade views and stale route/config cache so updates take effect immediately
+foreach (glob(__DIR__ . '/storage/framework/views/*.php') ?: [] as $cachedView) {
+    @unlink($cachedView);
+}
+foreach (glob(__DIR__ . '/bootstrap/cache/{routes,config}*.php', GLOB_BRACE) ?: [] as $staleCache) {
+    @unlink($staleCache);
 }
 
 if (file_exists(__DIR__ . '/public/index.php')) {
