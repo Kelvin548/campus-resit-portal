@@ -6,16 +6,17 @@ ini_set('display_errors', 1);
 echo "<div style='font-family:sans-serif;padding:30px;max-width:650px;margin:30px auto;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;'>";
 echo "<h2 style='color:#0f172a;margin-top:0;'>InfinityFree Auto-Installer</h2>";
 
-$zipFile = __DIR__ . '/deploy.zip';
+$zipFile = file_exists(__DIR__ . '/update.zip') ? __DIR__ . '/update.zip' : __DIR__ . '/deploy.zip';
+$zipName = basename($zipFile);
 if (!file_exists($zipFile)) {
-    die("<p style='color:#dc2626;'><b>Error:</b> deploy.zip not found in " . htmlspecialchars(__DIR__) . "</p></div>");
+    die("<p style='color:#dc2626;'><b>Error:</b> Neither update.zip nor deploy.zip was found in " . htmlspecialchars(__DIR__) . "</p></div>");
 }
 
 // 1. Remove old files in htdocs that have backslashes
 $dirHandle = opendir(__DIR__);
 $removedCount = 0;
 while (($file = readdir($dirHandle)) !== false) {
-    if ($file === '.' || $file === '..' || $file === 'deploy.zip' || $file === 'extract_and_setup.php') {
+    if ($file === '.' || $file === '..' || $file === 'deploy.zip' || $file === 'update.zip' || $file === 'extract_and_setup.php') {
         continue;
     }
     // Delete files with backslashes from the previous bad extract
@@ -28,14 +29,14 @@ closedir($dirHandle);
 
 echo "<p style='color:#475569;'>Cleaned up {$removedCount} misplaced files from previous attempt.</p>";
 
-// 2. Extract deploy.zip
+// 2. Extract zip
 $zip = new ZipArchive();
 if ($zip->open($zipFile) === true) {
     $zip->extractTo(__DIR__);
     $zip->close();
-    echo "<p style='color:#16a34a;font-weight:bold;'>All project folders and files extracted cleanly!</p>";
+    echo "<p style='color:#16a34a;font-weight:bold;'>All project folders and files from {$zipName} extracted cleanly!</p>";
 } else {
-    die("<p style='color:#dc2626;'>Failed to open deploy.zip</p></div>");
+    die("<p style='color:#dc2626;'>Failed to open {$zipName}</p></div>");
 }
 
 // 3. Verify public/index.php & storage permissions
